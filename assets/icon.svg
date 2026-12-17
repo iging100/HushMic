@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="512" height="512">
+  <title>HushMic</title>
+  <rect width="1024" height="1024" rx="230" fill="#0B0B0D"/>
+  <rect x="426" y="273" width="164" height="280" rx="82" fill="#F7F7F5"/>
+  <path d="M 382 520 A 126 126 0 0 0 634 520" fill="none" stroke="#F7F7F5" stroke-width="31" stroke-linecap="round"/>
+  <rect x="493" y="657" width="31" height="64" fill="#F7F7F5"/>
+  <rect x="438" y="717" width="142" height="34" rx="17" fill="#F7F7F5"/>
+  <rect x="749" y="498" width="129" height="28" rx="14" fill="#1F6FE5"/>
+</svg>

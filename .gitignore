@@ -1,0 +1,13 @@
+build/
+build_err.txt
+__pycache__/
+*.pyc
+third_party/*.exe
+third_party/*.dll
+dsp/*.dll
+skills/
+קרא אותי - איך לשחרר גרסה.md
+HOW-TO-RELEASE.md
+המשך-HushMic.md
+dsp/*.lib
+dsp/*.pdb
