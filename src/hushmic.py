@@ -20,9 +20,11 @@ Command line:
   HushMic.exe --write    write the filter file from the saved settings and print it
 """
 import ctypes
+import hashlib
 import json
 import os
 import queue
+import re
 import socket
 import subprocess
 import sys
@@ -1016,11 +1018,17 @@ def set_autostart(on):
 # ---------------------------------------------------------------- updates
 
 def parse_ver(v):
-    return tuple(int(x) for x in "".join(c for c in v if c.isdigit() or c == ".").split(".") if x)
+    """'1.0.2' -> (1, 0, 2). Only the leading numbers count, so '1.0.2-rc1' is read as 1.0.2."""
+    m = re.match(r"\s*[vV]?(\d+(?:\.\d+)*)", v or "")
+    return tuple(int(x) for x in m.group(1).split(".")) if m else ()
+
+
+RELEASE_PREFIX = f"https://github.com/{REPO}/releases/download/"
 
 
 def check_update():
-    """Returns dict(version, notes, url) if a newer release exists on GitHub, else None."""
+    """Returns dict(version, notes, url, sha256) if a newer release exists on GitHub, else None.
+    url is None when the release has no installer (.exe) that we can verify."""
     req = urllib.request.Request(f"https://api.github.com/repos/{REPO}/releases/latest",
                                  headers={"User-Agent": "HushMic-updater",
                                           "Accept": "application/vnd.github+json"})
@@ -1029,22 +1037,40 @@ def check_update():
     ver = data.get("tag_name", "").lstrip("vV")
     if not ver or parse_ver(ver) <= parse_ver(VERSION):
         return None
-    url = next((a["browser_download_url"] for a in data.get("assets", [])
-                if a["name"].lower().endswith(".exe")), None)
-    return dict(version=ver, notes=data.get("body") or "", url=url or data.get("html_url"))
+    url = sha = None
+    for a in data.get("assets", []):
+        link = a.get("browser_download_url") or ""
+        digest = a.get("digest") or ""   # GitHub fills this in by itself: "sha256:<hex>"
+        if a.get("name", "").lower().endswith(".exe") and link.startswith(RELEASE_PREFIX) \
+                and re.fullmatch(r"sha256:[0-9a-fA-F]{64}", digest):
+            url, sha = link, digest[7:].lower()
+            break
+    return dict(version=ver, notes=data.get("body") or "", url=url, sha256=sha)
 
 
-def download_and_install(url):
+def download_and_install(url, sha256):
+    """Downloads the installer, checks it against the SHA-256 that GitHub reports for the release file,
+    and only then runs it. A missing or wrong hash stops everything."""
+    if not url or not sha256 or not url.startswith(RELEASE_PREFIX):
+        raise ValueError("this release has no verifiable installer")
     d = os.path.join(tempfile.gettempdir(), "HushMic-update")
     os.makedirs(d, exist_ok=True)
     path = os.path.join(d, "HushMic-Setup.exe")
     req = urllib.request.Request(url, headers={"User-Agent": "HushMic-updater"})
+    h = hashlib.sha256()
     with urllib.request.urlopen(req, timeout=120) as r, open(path, "wb") as f:
         while True:
             b = r.read(1 << 16)
             if not b:
                 break
+            h.update(b)
             f.write(b)
+    if h.hexdigest() != sha256.lower():
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+        raise ValueError("the downloaded file does not match its checksum")
     os.startfile(path, arguments="/SILENT /SUPPRESSMSGBOXES /NORESTART")   # the installer restarts the app
 
 
@@ -1557,7 +1583,7 @@ def run_app(start_hidden):
 
             def work():
                 try:
-                    download_and_install(info["url"])
+                    download_and_install(info["url"], info["sha256"])
                     events.put(("quit",))
                 except Exception as e:  # noqa: BLE001
                     events.put(("msg", msg, t()["upd_fail"].format(e=e)))
