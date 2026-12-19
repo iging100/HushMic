@@ -1,0 +1,10 @@
+build/
+build_err.txt
+__pycache__/
+*.pyc
+third_party/*.exe
+third_party/*.dll
+skills/
+HOW-TO-RELEASE.md
+continue-hushmic.md
+CLAUDE.md
