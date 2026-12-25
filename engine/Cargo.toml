@@ -1,0 +1,20 @@
+[package]
+name = "yetinoise_engine"
+version = "1.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "YetiNoise: DeepFilterNet3 packaged as a VST2-style plugin dll for Equalizer APO"
+
+[lib]
+name = "yetinoise_engine"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+deep_filter = { path = "deep_filter" }
+ndarray = "0.15"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
+panic = "unwind"

@@ -1,0 +1,6 @@
+build/
+engine/target*/
+__pycache__/
+*.pyc
+third_party/*.exe
+third_party/*.dll
